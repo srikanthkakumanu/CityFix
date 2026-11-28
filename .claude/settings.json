@@ -1,0 +1,32 @@
+{
+  "model": "claude-sonnet-5-5",
+  "permissions": {
+    "allow": ["Read", "Grep", "Glob", "Bash(pytest)"],
+    "ask": ["Edit", "Write", "Bash(*)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": ".claude/scripts/block-secret-file-writes.sh" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": "jq -r '.tool_input.file_path // empty' | grep -E '\\.py$' | xargs -r ruff format" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "echo '[session end] tick TASK.md only for controls whose proof passed' >&2" }
+        ]
+      }
+    ]
+  }
+}

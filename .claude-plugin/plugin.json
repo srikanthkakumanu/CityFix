@@ -1,0 +1,10 @@
+{
+  "name": "cityfix-toolkit",
+  "version": "1.0.0",
+  "description": "Bundles the issue reviewer, test-writer, priority-scoring skill, hardening hooks, and docs-RAG MCP server into one installable package.",
+  "author": "Civic Platform Team",
+  "agents": ["./agents/cityfix-issue-reviewer.md", "./agents/cityfix-test-writer.md"],
+  "skills": ["./skills/issue-priority-scorer"],
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./.mcp.json"
+}

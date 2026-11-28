@@ -1,0 +1,11 @@
+{
+  "name": "civic-platform-marketplace",
+  "owner": "civic-platform-team",
+  "plugins": [
+    {
+      "name": "cityfix-toolkit",
+      "source": "./",
+      "description": "Issue review, testing, priority scoring, and policy RAG search for CityFix"
+    }
+  ]
+}
