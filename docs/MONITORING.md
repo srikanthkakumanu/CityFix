@@ -128,3 +128,40 @@ after 30 days in production and change them here.
 ### Still open
 - Who is on the on-call rotation, and which channel receives pages (organizational, outside this
   repository).
+
+## Local observability stack (docker compose)
+When you run CityFix locally with `scripts/start.sh`, metrics and traces are collected locally too,
+so you can see the same signals production will have. Start it on its own with
+`docker compose --profile observability up -d`; skip it with `scripts/start.sh --no-observability`.
+
+```
+API (host) --OTLP/HTTP :4318--> otel-collector --> Prometheus :9090 (metrics, 24h)
+                                      \--------> Tempo (traces) ---> Grafana :3000
+```
+
+| What | Where | Notes |
+|---|---|---|
+| Grafana | http://localhost:3000 | No login (anonymous admin, localhost only). Dashboard **CityFix overview** opens first; traces are in Explore > Tempo or the "Recent traces" panel. |
+| Prometheus | http://localhost:9090 | Scrapes the collector every 5 seconds; the API exports metrics every 5 seconds locally (`OTEL_METRIC_EXPORT_INTERVAL`). |
+| Collector | `localhost:4318` | Config in `deploy/observability/otel-collector.yaml`. Drops header and query attributes from spans as a second defence. |
+| Tempo | inside the compose network | Traces are kept in the container only. |
+
+What the dashboard shows (all from the code in `cityfix/infrastructure/observability.py`): request
+rate, 5xx ratio and p95 latency per route; issues reported by type; the priority score at report
+time; auto-escalations; emergency queue depth and age of the oldest item; retention purge runs and
+failures; Mapbox failures; sign-ups, logins, failed logins, password resets and role changes; 401
+and 403 counts. Traces cover each HTTP request and its database statements (psycopg spans carry
+the SQL text with placeholders, not the values). Log lines in `.run/api.log` carry the same
+`correlation_id` and the active `trace_id`, so a log line can be matched to a trace.
+
+Differences from production: production sends the same OTLP to the ADOT sidecar and on to
+CloudWatch and X-Ray ([Stack](#stack-and-thresholds-decided-2026-12-13)). The local stack has no
+alerts (alarms are infrastructure as code, TASK.md item 30), no log shipping (logs stay in
+`.run/api.log`), and its data is lost when the containers are removed. The httpx client is
+deliberately not instrumented, because its spans would record the Mapbox URL, which carries a key.
+The browser does not talk to the collector; UI reports go through `POST /telemetry/ui` on the API.
+
+Stop it with `scripts/stop.sh --obs` (or `--all` for the database too). The configuration is checked
+by `tests/unit/test_observability_config.py` (compose, ports bound to localhost, dashboard queries
+match the events and instruments in the code) and the export path by
+`tests/integration/test_otlp_export.py`.

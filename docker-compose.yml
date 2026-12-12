@@ -1,5 +1,9 @@
-# Local development and integration-test database only. No secrets in this file:
-# trust auth is acceptable because the port is bound to localhost and the data is disposable.
+# Local development only. No secrets in this file: every port is bound to localhost and all data
+# is disposable, so trust auth and anonymous Grafana access are acceptable here and nowhere else.
+#
+#   docker compose up -d --wait db                     the database (tests and the app)
+#   docker compose --profile observability up -d       Grafana, Prometheus, Tempo and a collector
+# scripts/start.sh starts both; see README.md and docs/MONITORING.md.
 services:
   db:
     image: postgis/postgis:17-3.5
@@ -14,3 +18,58 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # --- local observability stack (profile "observability") -------------------------------------
+  # The API (running on the host) exports OTLP/HTTP to localhost:4318. Metrics go
+  # collector -> Prometheus, traces go collector -> Tempo, and Grafana reads both.
+
+  otel-collector:
+    profiles: [observability]
+    image: otel/opentelemetry-collector-contrib:0.130.0
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./deploy/observability/otel-collector.yaml:/etc/otel/config.yaml:ro
+    ports:
+      - "127.0.0.1:4318:4318"    # OTLP/HTTP, where the API sends telemetry
+      - "127.0.0.1:13133:13133"  # collector health
+    depends_on:
+      - tempo
+
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=24h
+    volumes:
+      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - otel-collector
+
+  tempo:
+    profiles: [observability]
+    image: grafana/tempo:2.8.2
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./deploy/observability/tempo.yaml:/etc/tempo/tempo.yaml:ro
+
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:12.1.0
+    environment:
+      # Local only: no login, everyone on this machine is an admin.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/cityfix.json
+    volumes:
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+      - tempo

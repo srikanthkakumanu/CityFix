@@ -1,4 +1,5 @@
-"""Observability adapter: JSON logs on stdout plus OpenTelemetry metrics, behind the Events port.
+"""Observability adapter: JSON logs on stdout plus OpenTelemetry metrics and traces, behind the
+Events port.
 
 Two defences keep personal data and secrets out of telemetry: an attribute allow-list by type
 (only str/int/float/bool) and a deny-list of names that must never appear.
@@ -10,7 +11,7 @@ import re
 import sys
 from datetime import UTC, datetime
 
-from opentelemetry import metrics
+from opentelemetry import metrics, trace
 
 from cityfix.application.context import correlation_id
 
@@ -28,7 +29,7 @@ _LEVELS = {
     "purge.failed": logging.ERROR,
     "http.error": logging.ERROR,
 }
-_RESERVED = {"event", "level", "ts", "correlation_id"}
+_RESERVED = {"event", "level", "ts", "correlation_id", "trace_id"}
 
 
 class JsonFormatter(logging.Formatter):
@@ -39,6 +40,9 @@ class JsonFormatter(logging.Formatter):
             "event": getattr(record, "event", record.getMessage()),
             "correlation_id": correlation_id.get(),
         }
+        context = trace.get_current_span().get_span_context()
+        if context.is_valid:  # lets a log line be joined to its trace
+            body["trace_id"] = format(context.trace_id, "032x")
         body.update(getattr(record, "attrs", {}))
         return json.dumps(body, default=str)
 
@@ -82,7 +86,11 @@ class OtelEvents:
             callbacks=[self._observe_queue],
             description="Emergency queue depth and age of the oldest item",
         )
-        self._score_hist = meter.create_histogram("cityfix.priority_score")
+        self._scores = meter.create_histogram(
+            "cityfix.priority_score",
+            description="Priority score of issues when reported",
+            explicit_bucket_boundaries_advisory=[-10, -5, 0, 5, 10, 14, 15, 20, 30],
+        )
 
     def _observe_queue(self, _options):
         for name, value in self._gauges.items():
@@ -98,6 +106,10 @@ class OtelEvents:
             for k, v in attrs.items()
             if k not in _HIGH_CARDINALITY and isinstance(v, str | bool)
         }
+        if "status" in attrs:  # HTTP status code: a handful of values, safe as a label
+            labels["status"] = str(attrs["status"])
+        if event == "issue.reported" and "priority_score" in attrs:
+            self._scores.record(float(attrs["priority_score"]), labels)
         if event == "http.request":
             self._latency.record(float(attrs.get("duration_ms", 0)), labels)
         if event == "emergency_queue.snapshot":
@@ -106,16 +118,48 @@ class OtelEvents:
         self._counter.add(1, {"event": event, **labels})
 
 
-def setup_telemetry(otlp_endpoint: str | None) -> None:
-    """Export metrics (and traces, when instrumented) over OTLP to the collector sidecar.
-    Without an endpoint, metrics stay in-process and logs still go to stdout."""
+class Telemetry:
+    """Handle for the exporters set up by setup_telemetry; shutdown() flushes what is pending."""
+
+    def __init__(self, providers: list) -> None:
+        self._providers = providers
+
+    def shutdown(self) -> None:
+        for provider in self._providers:
+            provider.shutdown()
+
+
+def setup_telemetry(otlp_endpoint: str | None, service_name: str = "cityfix-api") -> Telemetry:
+    """Export metrics and traces over OTLP/HTTP to a collector (the ADOT sidecar on ECS, the
+    local collector from docker-compose.yml). Without an endpoint nothing is exported; logs
+    still go to stdout.
+
+    Deliberately not instrumented: the httpx client. Its spans record the full URL, and the
+    Mapbox request carries a key in the query string."""
     if not otlp_endpoint:
-        return
+        return Telemetry([])
     from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.instrumentation.psycopg import PsycopgInstrumentor
     from opentelemetry.sdk.metrics import MeterProvider
     from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-    reader = PeriodicExportingMetricReader(
-        OTLPMetricExporter(endpoint=otlp_endpoint.rstrip("/") + "/v1/metrics")
+    base = otlp_endpoint.rstrip("/")
+    resource = Resource.create({"service.name": service_name})
+    meter_provider = MeterProvider(
+        resource=resource,
+        metric_readers=[
+            PeriodicExportingMetricReader(OTLPMetricExporter(endpoint=base + "/v1/metrics"))
+        ],
     )
-    metrics.set_meter_provider(MeterProvider(metric_readers=[reader]))
+    metrics.set_meter_provider(meter_provider)
+    tracer_provider = TracerProvider(resource=resource)
+    tracer_provider.add_span_processor(
+        BatchSpanProcessor(OTLPSpanExporter(endpoint=base + "/v1/traces"))
+    )
+    trace.set_tracer_provider(tracer_provider)
+    PsycopgInstrumentor().instrument()  # database spans: statement text with placeholders only
+    return Telemetry([meter_provider, tracer_provider])

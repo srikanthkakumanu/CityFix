@@ -70,6 +70,8 @@ Plan: PLAN.md. Edited by the main session only. Tick a line only after its proof
 ## Local run
 - [x] 47. Start and stop scripts for the whole stack — verify: `scripts/start.sh` brings up PostGIS, the API and the UI and `/health/ready` answers 200; `scripts/stop.sh` frees the ports (passed 2026-12-13; `uv run pytest tests/harness/test_run_scripts.py`, 11 tests)
 
+- [x] 48. Local Grafana, metrics and tracing collection in Docker Compose — verify: `scripts/start.sh`, send requests, Prometheus has `cityfix_events_total`, Tempo has `cityfix-api` traces with database spans, Grafana lists the CityFix overview dashboard (passed 2026-12-13 by hand; configuration and export path covered by `tests/unit/test_observability_config.py` and `tests/integration/test_otlp_export.py`)
+
 ## Documentation (no proof command; reviewed by a human)
 - [x] CI, UI tooling, map token and monitoring stack decisions documented 2026-12-13 in HARNESS, ARCHITECTURE, SECURITY, MONITORING, testing-rules, PLAN, README, CLAUDE, PROJECT
 - [x] Authentication requirement (JWT, 8-character minimum password, residents-only self sign-up, admin-only password reset to 123 with forced change, no anonymous reporting, account retention) documented 2026-12-13 in ARCHITECTURE, SECURITY, testing-rules, MONITORING, CLAUDE, PROJECT, README, HARNESS, data-retention

@@ -41,6 +41,14 @@ def test_help_exits_zero_and_describes_usage(repo, script):
 
 
 @pytest.mark.unit
+def test_help_lists_the_observability_options(repo):
+    assert "--no-observability" in run(repo, START, "--help").stdout
+    assert (
+        "--obs" in run(repo, STOP, "--help").stdout and "--all" in run(repo, STOP, "--help").stdout
+    )
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize("script", [START, STOP])
 def test_unknown_option_is_refused(repo, script):
     result = run(repo, script, "--bogus")
@@ -117,10 +125,10 @@ def test_start_then_stop_the_api_end_to_end(repo, tmp_path):
         ),
     }
     try:
-        started = run(repo, START, "--no-db", "--no-ui", env=env, timeout=180)
+        started = run(repo, START, "--no-db", "--no-ui", "--no-observability", env=env, timeout=180)
         assert started.returncode == 0, started.stdout + started.stderr
         assert get(f"http://127.0.0.1:{port}/health/ready") == 200
-        again = run(repo, START, "--no-db", "--no-ui", env=env, timeout=60)
+        again = run(repo, START, "--no-db", "--no-ui", "--no-observability", env=env, timeout=60)
         assert "API already running" in again.stdout  # starting twice is harmless
     finally:
         stopped = run(repo, STOP, env=env)

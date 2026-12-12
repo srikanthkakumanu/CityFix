@@ -1,5 +1,6 @@
 """Composition root: the one place that wires infrastructure into the application."""
 
+import atexit
 import logging
 from datetime import timedelta
 
@@ -23,9 +24,9 @@ from cityfix.interface.api import AppConfig, Services, create_app
 
 
 def build(settings: Settings):
-    """Returns (services, retention, pool). Shared by the API, the admin setup and the jobs."""
+    """Returns (services, retention, pool, auth, telemetry). Shared by the API and the jobs."""
     configure_logging()
-    setup_telemetry(settings.otlp_endpoint)
+    telemetry = setup_telemetry(settings.otlp_endpoint, settings.service_name)
     pool = create_pool(settings.database_url)
     migrate(pool)
     clock = SystemClock()
@@ -40,18 +41,25 @@ def build(settings: Settings):
         issues, MapboxGeocoder(settings.mapbox_api_key, events), clock, events
     )
     retention = RetentionService(issues, users, refresh, clock, events)
-    return Services(auth, issue_service, events, PostgresReadiness(pool)), retention, pool, auth
+    return (
+        Services(auth, issue_service, events, PostgresReadiness(pool)),
+        retention,
+        pool,
+        auth,
+        telemetry,
+    )
 
 
 def create() -> FastAPI:
     settings = Settings.from_env()
-    services, _retention, _pool, auth = build(settings)
+    services, _retention, _pool, auth, telemetry = build(settings)
     if settings.first_admin_username and settings.first_admin_password:
         auth.create_first_admin(settings.first_admin_username, settings.first_admin_password)
     app = create_app(
         services,
         AppConfig(cookie_secure=settings.cookie_secure, cors_origins=settings.cors_origins),
     )
+    atexit.register(telemetry.shutdown)  # flush pending metrics and spans on a clean exit
     if settings.otlp_endpoint:
         from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 

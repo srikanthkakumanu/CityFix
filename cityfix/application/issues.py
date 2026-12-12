@@ -53,7 +53,9 @@ class IssueService:
             address=address.text if address else None,
         )
         self._issues.add(issue)
-        self._events.emit("issue.reported", issue_type=issue_type.value)
+        self._events.emit(
+            "issue.reported", issue_type=issue_type.value, priority_score=issue.score(now)
+        )
         return self._escalate_if_needed(issue, now)
 
     def list_issues(self, actor: Actor) -> list[IssueView]:

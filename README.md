@@ -11,11 +11,15 @@ What is still open (CI first run, branch protection, alerts as code, approvals) 
 
 ## Run it locally
 ```
-scripts/start.sh     # PostGIS (Docker, port 5433), the API on :8000 and the UI on :5173
-scripts/stop.sh      # stop the UI and the API; add --db to stop the database as well
+scripts/start.sh     # PostGIS, Grafana + Prometheus + Tempo + collector, the API (:8000), the UI (:5173)
+scripts/stop.sh      # stop the UI and the API; add --db, --obs or --all to stop the containers as well
 ```
+Metrics and traces are collected locally: open **Grafana at http://localhost:3000** (dashboard
+"CityFix overview", traces under Explore > Tempo). Details in
+[docs/MONITORING.md](docs/MONITORING.md#local-observability-stack-docker-compose).
+
 `start.sh` needs Docker, uv, npm, curl and openssl. Options: `--no-db` (use a database you already
-run), `--no-ui`. It waits until `/health/ready` answers, then prints the URLs. Pids and logs go to
+run), `--no-ui`, `--no-observability` (skip Grafana and the rest). It waits until `/health/ready` answers, then prints the URLs. Pids and logs go to
 `.run/` (git-ignored): `.run/api.log` and `.run/ui.log`. If `JWT_SIGNING_KEY` is not set, it
 generates a random key for that run, so sessions end when you restart; set your own key to keep
 them. Create the first administrator by setting `FIRST_ADMIN_USERNAME` and `FIRST_ADMIN_PASSWORD`
@@ -65,6 +69,7 @@ MIT. See [LICENSE](LICENSE).
 | `ui/` | TypeScript + React front end for residents and repair crews |
 | `deploy/`, `Dockerfile`, `docker-compose.yml` | ECS task definition template, image, local database |
 | `scripts/` | `start.sh` and `stop.sh` to run the whole stack locally |
+| `deploy/observability/` | Local collector, Prometheus, Tempo and Grafana configuration and dashboard |
 | `.claude/` | Project settings, hooks and the secret-blocking script |
 | `.claude-plugin/` | `cityfix-toolkit` plugin manifest and marketplace |
 | `agents/`, `skills/`, `hooks/`, `mcp/` | The plugin's reviewer and test-writer agents, priority-scoring skill, hook and MCP config |

@@ -23,6 +23,7 @@ class Settings:
     cookie_secure: bool = True
     cors_origins: tuple[str, ...] = ()
     otlp_endpoint: str | None = None
+    service_name: str = "cityfix-api"
     first_admin_username: str | None = None
     first_admin_password: str | None = field(default=None, repr=False)
 
@@ -49,6 +50,7 @@ class Settings:
             cookie_secure=e.get("COOKIE_SECURE", "true").lower() != "false",
             cors_origins=tuple(o for o in e.get("CORS_ORIGINS", "").split(",") if o),
             otlp_endpoint=e.get("OTEL_EXPORTER_OTLP_ENDPOINT") or None,
+            service_name=e.get("OTEL_SERVICE_NAME", "cityfix-api"),
             first_admin_username=e.get("FIRST_ADMIN_USERNAME") or None,
             first_admin_password=e.get("FIRST_ADMIN_PASSWORD") or None,
         )

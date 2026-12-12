@@ -141,6 +141,7 @@ The controls in [HARNESS.md](../HARNESS.md) are code and are tested like code.
 | `priority_score.py` | Arguments → printed score and AUTO-ESCALATE line; unknown issue type exits non-zero | Base scores in the script equal the base scores in [triage-policy.md](triage-policy.md) |
 | `cityfix-docs-rag` server | Tokenizing, scoring, snippet building on small fixture files | Start the server and call `rag_query` and `get_stats` through an MCP client against `docs/policies/` |
 | `scripts/start.sh`, `scripts/stop.sh` | Valid bash, `--help`, unknown option refused, stop is safe with nothing running and removes a stale pid file, stop ends a real process | Start the API against the local PostGIS, `/health/ready` answers 200, starting twice is harmless, stop frees the port and removes the pid file (skipped when the database is not up) |
+| Local observability stack (`docker-compose.yml`, `deploy/observability/`) | Compose and config files parse, ports bound to localhost, images pinned, no key in the file, collector, Prometheus, Tempo and Grafana agree with each other, every event and instrument the dashboard charts exists in the code | The real exporters send traces and metrics over OTLP/HTTP to a fake collector with no personal data in the payloads |
 | Plugin `cityfix-toolkit` | `claude plugin validate .` passes | Clean clone, install, `/agents`, `/hooks`, `/mcp` |
 
 Hook test inputs that mention a secret path next to a write operator are kept in a script or

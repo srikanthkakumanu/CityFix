@@ -10,7 +10,7 @@ def main(argv: list[str]) -> int:
     if len(argv) != 2 or argv[1] not in {"purge", "rescore"}:
         print("usage: python -m cityfix.interface.jobs purge|rescore", file=sys.stderr)
         return 2
-    services, retention, pool, _auth = build(Settings.from_env())
+    services, retention, pool, _auth, telemetry = build(Settings.from_env())
     try:
         if argv[1] == "purge":
             retention.purge()
@@ -18,6 +18,7 @@ def main(argv: list[str]) -> int:
             services.issues.rescore_all()
     finally:
         pool.close()
+        telemetry.shutdown()  # a short-lived job must flush before it exits
     return 0
 
 
