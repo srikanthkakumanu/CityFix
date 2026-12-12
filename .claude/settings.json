@@ -1,13 +1,26 @@
 {
   "model": "claude-sonnet-5-5",
   "permissions": {
-    "allow": ["Read", "Grep", "Glob", "Bash(pytest)"],
-    "ask": ["Edit", "Write", "Bash(*)"]
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob",
+      "Bash(pytest)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff:*)",
+      "Bash(uv sync)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm run lint:*)",
+      "Bash(npm run test:unit:*)",
+      "Bash(npm run test:integration:*)",
+      "Bash(npm run build:*)"
+    ],
+    "ask": ["Edit", "Write"]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write",
+        "matcher": "Edit|Write|Bash",
         "hooks": [
           { "type": "command", "command": ".claude/scripts/block-secret-file-writes.sh" }
         ]
@@ -17,7 +30,8 @@
       {
         "matcher": "Write|Edit",
         "hooks": [
-          { "type": "command", "command": "jq -r '.tool_input.file_path // empty' | grep -E '\\.py$' | xargs -r ruff format" }
+          { "type": "command", "command": "jq -r '.tool_input.file_path // empty' | grep -E '\\.py$' | xargs -I{} uv run ruff format {}" },
+          { "type": "command", "command": ".claude/scripts/format-ui.sh" }
         ]
       }
     ],

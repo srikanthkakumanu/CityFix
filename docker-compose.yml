@@ -1,0 +1,16 @@
+# Local development and integration-test database only. No secrets in this file:
+# trust auth is acceptable because the port is bound to localhost and the data is disposable.
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    platform: linux/amd64  # the official image has no arm64 build; runs emulated on Apple silicon
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: cityfix_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cityfix_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20

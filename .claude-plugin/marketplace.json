@@ -1,6 +1,7 @@
 {
   "name": "civic-platform-marketplace",
-  "owner": "civic-platform-team",
+  "owner": { "name": "civic-platform-team" },
+  "description": "Claude Code setup for the CityFix platform team: reviewer and test-writer agents, priority-scoring skill, secret-file hook and policy search.",
   "plugins": [
     {
       "name": "cityfix-toolkit",

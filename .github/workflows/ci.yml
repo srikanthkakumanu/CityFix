@@ -1,0 +1,140 @@
+name: CI
+
+# Runs on every pull request and on pushes to main.
+# Jobs for parts of the project that do not exist yet (backend, ui, image) are skipped by the
+# `detect` job and switch on automatically when their files appear.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Actions are pinned to commit SHAs; the trailing comment names the release.
+  PYTHON_VERSION: "3.15"
+
+jobs:
+  detect:
+    name: Detect parts of the project
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.parts.outputs.backend }}
+      ui: ${{ steps.parts.outputs.ui }}
+      image: ${{ steps.parts.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: parts
+        run: |
+          [ -d cityfix ] && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
+          [ -f ui/package.json ] && echo "ui=true" >> "$GITHUB_OUTPUT" || echo "ui=false" >> "$GITHUB_OUTPUT"
+          [ -f Dockerfile ] && echo "image=true" >> "$GITHUB_OUTPUT" || echo "image=false" >> "$GITHUB_OUTPUT"
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan history, not only the tip
+      - name: Scan the repository and its history
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            detect --source /repo --redact --verbose
+
+  python-unit:
+    name: Python lint and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -m unit
+      - name: The UI's API contract is up to date
+        run: uv run python tools/export_openapi.py --check
+
+  python-integration:
+    name: Python integration tests
+    runs-on: ubuntu-latest
+    needs: python-unit
+    # Postgres + PostGIS on port 5433, as in local development (docs/policies/testing-rules.md).
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: cityfix_test
+          POSTGRES_PASSWORD: cityfix_test # throwaway value for a CI-only container
+          POSTGRES_DB: cityfix_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U cityfix_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: uv sync --locked
+      - run: uv run pytest -m integration
+        env:
+          # Matches the throwaway CI-only service above; not a real credential.
+          TEST_DATABASE_URL: postgresql://cityfix_test:cityfix_test@localhost:5433/cityfix_test
+
+  ui:
+    name: UI type check, lint, unit and integration tests
+    needs: detect
+    if: needs.detect.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ui/package.json
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: The UI must never reference the server-side Mapbox key
+        working-directory: .
+        run: |
+          if grep -rn "MAPBOX_API_KEY" ui --include='*.ts' --include='*.tsx' --include='*.js' \
+            --include='*.json' --include='*.html' --include='*.env*' --exclude-dir=node_modules; then
+            echo "ui/ must use VITE_MAPBOX_PUBLIC_TOKEN, never MAPBOX_API_KEY" >&2
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - run: npm run build
+
+  image:
+    name: Container image builds
+    needs: [detect, python-unit]
+    if: needs.detect.outputs.image == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build without pushing and without build-time secrets
+        run: docker build --tag cityfix:ci .
+      - name: Fail if a secret-looking ENV or ARG is baked into the image history
+        run: |
+          if docker history --no-trunc cityfix:ci | grep -E -i '(api_key|secret|password|token)='; then
+            echo "A secret-looking value is baked into the image" >&2
+            exit 1
+          fi

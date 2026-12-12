@@ -3,6 +3,7 @@
 Referenced by SKILL.md so Claude runs it directly instead of estimating
 the arithmetic itself.
 """
+
 import argparse
 
 BASE_SCORES = {

@@ -1,0 +1,59 @@
+{
+  "family": "cityfix-api",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/cityfix-task-execution",
+  "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/cityfix-task",
+  "containerDefinitions": [
+    {
+      "name": "api",
+      "image": "ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/cityfix:IMAGE_TAG",
+      "essential": true,
+      "portMappings": [{ "containerPort": 8000, "protocol": "tcp" }],
+      "environment": [
+        { "name": "COOKIE_SECURE", "value": "true" },
+        { "name": "OTEL_EXPORTER_OTLP_ENDPOINT", "value": "http://localhost:4318" },
+        { "name": "OTEL_SERVICE_NAME", "value": "cityfix-api" }
+      ],
+      "secrets": [
+        { "name": "DATABASE_URL", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:cityfix/database-url" },
+        { "name": "JWT_SIGNING_KEY", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:cityfix/jwt-signing-key" },
+        { "name": "MAPBOX_API_KEY", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:cityfix/mapbox-api-key" },
+        { "name": "FIRST_ADMIN_USERNAME", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:cityfix/first-admin-username" },
+        { "name": "FIRST_ADMIN_PASSWORD", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:cityfix/first-admin-password" }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)\""],
+        "interval": 15,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 30
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/cityfix/api",
+          "awslogs-region": "REGION",
+          "awslogs-stream-prefix": "api"
+        }
+      },
+      "dependsOn": [{ "containerName": "adot-collector", "condition": "START" }]
+    },
+    {
+      "name": "adot-collector",
+      "image": "public.ecr.aws/aws-observability/aws-otel-collector:latest",
+      "essential": false,
+      "command": ["--config=/etc/ecs/ecs-default-config.yaml"],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/cityfix/adot",
+          "awslogs-region": "REGION",
+          "awslogs-stream-prefix": "adot"
+        }
+      }
+    }
+  ]
+}
