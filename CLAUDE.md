@@ -38,6 +38,7 @@ rules, layout and definition of done in docs/policies/testing-rules.md.
 - Policy questions: use the cityfix-docs-rag MCP server or read docs/policies/.
 - After changing cityfix/domain/ or cityfix/application/: run the cityfix-issue-reviewer subagent.
 - After changing scoring logic: cityfix-test-writer, then `uv run pytest tests/test_priority.py`.
+- Run the whole stack locally with `scripts/start.sh` and stop it with `scripts/stop.sh` (`--db` also stops PostGIS); logs are in `.run/`.
 - Python packages are managed with uv: `uv add` / `uv sync` / `uv run`. Do not use pip or hand-edit a venv.
 - If the hook blocks a secrets-looking file, stop and tell the user; do not work around it.
 

@@ -11,8 +11,20 @@ What is still open (CI first run, branch protection, alerts as code, approvals) 
 
 ## Run it locally
 ```
+scripts/start.sh     # PostGIS (Docker, port 5433), the API on :8000 and the UI on :5173
+scripts/stop.sh      # stop the UI and the API; add --db to stop the database as well
+```
+`start.sh` needs Docker, uv, npm, curl and openssl. Options: `--no-db` (use a database you already
+run), `--no-ui`. It waits until `/health/ready` answers, then prints the URLs. Pids and logs go to
+`.run/` (git-ignored): `.run/api.log` and `.run/ui.log`. If `JWT_SIGNING_KEY` is not set, it
+generates a random key for that run, so sessions end when you restart; set your own key to keep
+them. Create the first administrator by setting `FIRST_ADMIN_USERNAME` and `FIRST_ADMIN_PASSWORD`
+before starting (it does nothing once an admin exists). Run `scripts/start.sh --help` for every
+environment variable.
+
+The same steps by hand, and the test commands:
+```
 docker compose up -d --wait        # PostGIS on localhost:5433
-# copy the example environment file, edit the placeholders, export them into your shell
 uv sync
 uv run uvicorn cityfix.interface.main:create --factory --reload   # API on :8000
 cd ui && npm ci && npm run dev     # UI on :5173, proxies the API
@@ -52,6 +64,7 @@ MIT. See [LICENSE](LICENSE).
 | `cityfix/` | The backend: `domain`, `application`, `infrastructure`, `interface` (FastAPI) |
 | `ui/` | TypeScript + React front end for residents and repair crews |
 | `deploy/`, `Dockerfile`, `docker-compose.yml` | ECS task definition template, image, local database |
+| `scripts/` | `start.sh` and `stop.sh` to run the whole stack locally |
 | `.claude/` | Project settings, hooks and the secret-blocking script |
 | `.claude-plugin/` | `cityfix-toolkit` plugin manifest and marketplace |
 | `agents/`, `skills/`, `hooks/`, `mcp/` | The plugin's reviewer and test-writer agents, priority-scoring skill, hook and MCP config |

@@ -67,6 +67,9 @@ Plan: PLAN.md. Edited by the main session only. Tick a line only after its proof
 - [ ] 38. Auth monitoring: counters and warn alert for failed logins, with no passwords or usernames in logs or labels — verify: integration test inspects captured logs and metrics
 - [ ] 39. Extend cityfix-issue-reviewer to flag plaintext password handling, hashing or JWT code outside infrastructure, a committed signing key, and protected routes without a server-side role check — verify: a fixture with each defect is reported with file:line
 
+## Local run
+- [x] 47. Start and stop scripts for the whole stack — verify: `scripts/start.sh` brings up PostGIS, the API and the UI and `/health/ready` answers 200; `scripts/stop.sh` frees the ports (passed 2026-12-13; `uv run pytest tests/harness/test_run_scripts.py`, 11 tests)
+
 ## Documentation (no proof command; reviewed by a human)
 - [x] CI, UI tooling, map token and monitoring stack decisions documented 2026-12-13 in HARNESS, ARCHITECTURE, SECURITY, MONITORING, testing-rules, PLAN, README, CLAUDE, PROJECT
 - [x] Authentication requirement (JWT, 8-character minimum password, residents-only self sign-up, admin-only password reset to 123 with forced change, no anonymous reporting, account retention) documented 2026-12-13 in ARCHITECTURE, SECURITY, testing-rules, MONITORING, CLAUDE, PROJECT, README, HARNESS, data-retention
