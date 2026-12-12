@@ -124,6 +124,11 @@ None for authentication at this time. The platform lead's approval is tracked in
 - The browser may only receive a restricted public map token (restricted to CityFix's domains and
   to map display). The server-side `MAPBOX_API_KEY` stays in the backend environment.
 - The UI authenticates to the API; it holds no service credentials.
+- **Planned additions (draft, with the features in [UI-REQUIREMENTS.md](UI-REQUIREMENTS.md#9-security-and-privacy-additions)):**
+  a strict Content-Security-Policy with no inline scripts; photo uploads checked by content type
+  and size, re-encoded with EXIF and GPS data stripped, stored privately with random names; contact
+  info masked in lists and never placed in a URL, toast or telemetry; confirmation dialogs for
+  privileged actions; self-hosted fonts and icons and no third-party analytics.
 
 ### Map token (decided 2026-12-13)
 Chosen by the assistant on the owner's delegation.

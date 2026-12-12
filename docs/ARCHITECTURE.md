@@ -97,6 +97,12 @@ Status: **implemented** in `ui/`. How it is hosted is still open (TASK.md item 1
   [testing-rules.md](policies/testing-rules.md).
 - **Packaging**: how the UI is built and served (static assets on ECS, a CDN, or behind the API)
   is an open decision for the UI plan.
+- **Look, feel and advanced features**: the current UI is functional but unstyled. The target
+  design system, the features for residents, crew and admins, accessibility, performance and the
+  backend changes they need are drafted in [UI-REQUIREMENTS.md](UI-REQUIREMENTS.md) (draft, not
+  approved). Those features add endpoints to the API (filters, pagination, nearby issues, history,
+  photos, notifications, audit log, overview) and keep the rule that the UI displays what the API
+  returns.
 
 ## Authentication
 Standard account-based access with **JWT**: user registration (sign up) with a username and a

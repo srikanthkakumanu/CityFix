@@ -62,6 +62,7 @@ MIT. See [LICENSE](LICENSE).
 | [TASK.md](TASK.md) | Board of controls. Ticked only after the proof command passes |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The four layers, import rules, planned package tree |
 | [docs/HARNESS.md](docs/HARNESS.md) | Each control: mechanism, proof, known gaps, troubleshooting |
+| [docs/UI-REQUIREMENTS.md](docs/UI-REQUIREMENTS.md) | Draft requirements for a polished UI and advanced features for visitors, residents, crew and admins |
 | [docs/MONITORING.md](docs/MONITORING.md) | Application monitoring requirements: logs, metrics, traces, health, alerts |
 | [docs/SECURITY.md](docs/SECURITY.md) | Secret handling and what the harness does and does not cover |
 | [docs/policies/](docs/policies/) | Triage, data-retention and testing rules (the source of truth) |

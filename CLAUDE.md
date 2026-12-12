@@ -9,7 +9,7 @@ Layer rules and planned tree: docs/ARCHITECTURE.md. The cityfix/ package and ui/
 Auth: JWT; sign up with username and a password of at least 8 characters, login, logout; self sign-up creates residents
 only, and an admin assigns crew and admin; only an admin can reset a password, to the standard value 123, which forces a
 change; reporting requires login. Details and remaining risk: docs/SECURITY.md (Roles, Password reset).
-UI: TypeScript + React app under ui/ (Vite, strict TS, npm, Vitest + React Testing Library + MSW, Mapbox GL JS), talking to the FastAPI service over HTTP only.
+UI: TypeScript + React app under ui/ (Vite, strict TS, npm, Vitest + React Testing Library + MSW, Mapbox GL JS), talking to the FastAPI service over HTTP only. Draft requirements for its look and advanced features: docs/UI-REQUIREMENTS.md.
 Monitoring: the app must be observable (logs, metrics, traces, health checks, alerts); docs/MONITORING.md.
 Testing: the whole project (backend, UI and harness tooling) needs unit tests and integration tests;
 rules, layout and definition of done in docs/policies/testing-rules.md.

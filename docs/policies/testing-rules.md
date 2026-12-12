@@ -66,6 +66,23 @@ database or Mapbox account.
   `test:integration`, next to `typecheck` and `lint`. Browser end-to-end tests with Playwright are
   a later addition, not a substitute for the two kinds above.
 
+### UI quality gates (target rules)
+Apply when the requirements in [UI-REQUIREMENTS.md](../UI-REQUIREMENTS.md) are built. They are
+additions to, never replacements for, the unit and integration tests above.
+- **Accessibility**: an automated axe check of every screen in light and dark mode fails on any
+  violation (WCAG 2.2 AA), and keyboard-only end-to-end flows cover sign up, reporting an issue,
+  triage and status update, and a password reset.
+- **End to end**: Playwright runs the main journeys against the real API and database in CI.
+- **Visual regression**: screenshots of each screen at 360, 768 and 1280 px in both themes; a change
+  needs an explicit approval, so restyling cannot silently break a layout.
+- **Performance budgets** in CI: initial JavaScript at most 250 KB gzipped and the web vitals in
+  the requirements; exceeding a budget fails the build.
+- **Responsive and states**: each screen is tested in loading, empty, error, offline and populated
+  states, and a phone-width layout has no horizontal scroll.
+- **Features that depend on new API endpoints** (filters, pagination, nearby issues, history,
+  photos, notifications, audit log, overview) are tested in the backend first (unit and
+  integration), and `ui/openapi.json` is regenerated in the same change.
+
 ## Authentication (JWT, roles, password reset)
 Requirements: [SECURITY.md](../SECURITY.md#authentication-and-passwords). Both kinds of test apply.
 

@@ -31,6 +31,7 @@ by the main session. A failing proof re-opens the line.
 - Secrets and local environment: docs/SECURITY.md
 - Policy source of truth: docs/policies/ (triage, data retention, testing rules)
 - Test strategy: docs/policies/testing-rules.md
+- UI look, feel and advanced features (draft requirements): docs/UI-REQUIREMENTS.md
 
 ## Glossary
 - "priority score": base + 2 x duplicates - 0.5 x days open (age decay capped at 10), per docs/policies/triage-policy.md

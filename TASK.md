@@ -67,6 +67,25 @@ Plan: PLAN.md. Edited by the main session only. Tick a line only after its proof
 - [ ] 38. Auth monitoring: counters and warn alert for failed logins, with no passwords or usernames in logs or labels — verify: integration test inspects captured logs and metrics
 - [ ] 39. Extend cityfix-issue-reviewer to flag plaintext password handling, hashing or JWT code outside infrastructure, a committed signing key, and protected routes without a server-side role check — verify: a fixture with each defect is reported with file:line
 
+## UI experience (requirements drafted 2026-12-13; see docs/UI-REQUIREMENTS.md)
+Nothing below is built. Order follows the delivery phases in that document.
+- [ ] 49. Owner approves docs/UI-REQUIREMENTS.md (scope, priorities, phases) — verify: approval recorded at the top of that document
+- [ ] 50. Owner decides the open decisions (component library, brand, photo storage and retention clock, notifications channel, assignment, languages, offline scope, hosting) — verify: each row of the "Open decisions" table is filled in; the photo clock is also answered in docs/policies/data-retention.md
+- [ ] 51. Phase 1: design system and restyle of the existing screens (DS-1 to DS-9, VIS-1 to VIS-4, responsive at 360/768/1280) — verify: `npm run test:unit`, `npm run test:integration` pass; the axe check reports no violations on every screen in both themes; visual baselines exist for each screen at three widths
+- [ ] 52. Accessibility baseline (A11Y-1 to A11Y-7) — verify: axe check in the unit or integration suite, plus keyboard-only end-to-end flows for sign up, report, triage and update, and a password reset
+- [ ] 53. Backend: list filters, sort and pagination (API-4), nearby issues (API-3), issue history (API-5), urgency tiers (API-8) — verify: backend unit and integration tests pass on in-memory and PostGIS storage; `uv run python tools/export_openapi.py --check` is clean
+- [ ] 54. Phase 2: resident experience (RES-1, RES-3, RES-5, RES-6, RES-8, ALL-2, ALL-3) — verify: UI unit and integration tests; the Playwright journey "resident reports an issue, adds a duplicate, sees the timeline" passes
+- [ ] 55. Phase 3: crew workbench (CRW-1 to CRW-5, DS-4, DS-10) — verify: UI tests; Playwright journey "crew filters the queue, opens an issue, marks it resolved"; the UI shows the API's order and score unchanged
+- [ ] 56. Backend: admin user search and pagination (API-10), stored audit log (API-11), overview (API-12) — verify: backend tests incl. retention rule for the audit log; openapi check
+- [ ] 57. Phase 4: admin console (ADM-1 to ADM-3, ADM-6, then ADM-4, ADM-5, ADM-7) — verify: UI tests; Playwright journey "admin resets a password and sees the 24-hour countdown"
+- [ ] 58. Photos (RES-4, API-6) — verify: upload accepts only allowed image types and sizes, EXIF and GPS data are stripped, retention rules are tested; blocked until items 50 and the data-retention decisions are done
+- [ ] 59. Notifications (RES-7, API-7) and bulk status (CRW-6, API-9) — verify: backend and UI tests; notifications contain no username or contact info
+- [ ] 60. Field mode, installable app and shortcuts (CRW-8, ALL-5, CRW-7, ALL-4 language layer) — verify: tests for offline banner, queued status updates and shortcuts; the app installs from a browser
+- [ ] 61. Playwright end-to-end suite and visual regression in CI — verify: the CI `ui` job (or a new `e2e` job) runs them against the real API and PostGIS; a deliberate layout break fails the job
+- [ ] 62. Performance budgets in CI (PERF-1, PERF-2) — verify: a build over 250 KB gzipped of initial JavaScript, or a failing vital in the CI run, fails the job
+- [ ] 63. Strict Content-Security-Policy and UI security additions (docs/UI-REQUIREMENTS.md section 9) — verify: the policy is served in the integration environment and the app runs with no CSP violation reported; no inline script
+- [ ] 64. New UX measures reported without personal data (PERF-6) — verify: UI integration test shows route timing and report-flow step reported as names and numbers only
+
 ## Local run
 - [x] 47. Start and stop scripts for the whole stack — verify: `scripts/start.sh` brings up PostGIS, the API and the UI and `/health/ready` answers 200; `scripts/stop.sh` frees the ports (passed 2026-12-13; `uv run pytest tests/harness/test_run_scripts.py`, 11 tests)
 

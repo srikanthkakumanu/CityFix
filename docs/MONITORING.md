@@ -65,6 +65,9 @@ Initial thresholds and routing are in
 - Reports contain no personal data and no keys; URLs and error messages are scrubbed of
   identifiers.
 - Each browser request sends the correlation ID so a UI error can be joined to backend logs.
+- Planned with the UI features ([UI-REQUIREMENTS.md](UI-REQUIREMENTS.md), PERF-6): route load
+  time, map load failures and the step where the report flow is abandoned, all as names and
+  numbers only, plus the Core Web Vitals targets (LCP under 2.5 s, INP under 200 ms, CLS under 0.1).
 
 ### 7. Deployment (AWS ECS)
 - The container writes logs to stdout; ECS ships them to CloudWatch Logs (`awslogs` log driver).
